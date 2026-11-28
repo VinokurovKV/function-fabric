@@ -1,4 +1,4 @@
-add_executable(function_fabric_tests main.cpp)
+add_executable(function_fabric_tests main.cpp factory_test.cpp)
 target_link_libraries(
     function_fabric_tests
     PRIVATE
@@ -6,4 +6,6 @@ target_link_libraries(
         GTest::gmock
 )
 
-add_test(NAME function_fabric_tests COMMAND function_fabric_tests)
+include(GoogleTest)
+# регистрируем тесты в CTest с числовыми индексами параметров
+gtest_discover_tests(function_fabric_tests NO_PRETTY_VALUES)

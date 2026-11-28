@@ -5,25 +5,47 @@
 
 ## Сборка и запуск тестов
 
+Из корня проекта:
+
+```sh
+make       # собираем библиотеку и приложение
+make run   # собираем и запускаем приложение
+make test  # собираем и запускаем тесты
+```
+
+`make` и `make run` используют папку `build`, а `make test` — `build-tests`.
+После изменения кода достаточно повторить нужную команду.
+
 Требуются компилятор с поддержкой C++17, CMake 3.24 или новее и инструмент
-сборки (например, Make или Ninja). При первой конфигурации с тестами нужен
+сборки (Make для коротких команд выше). При первой конфигурации с тестами нужен
 доступ к GitHub: CMake загружает GoogleTest/GoogleMock с зафиксированного коммита.
 Подключение сделано через FetchContent по
 [официальной инструкции GoogleTest](https://google.github.io/googletest/quickstart-cmake.html).
 
-```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
+Если CMake не находится в PATH, его путь можно указать в локальном файле
+`Makefile.local` (он исключён из Git):
+
+```make
+CMAKE := /путь/к/cmake
 ```
 
-Сейчас подготовлена только инфраструктура: `function_fabric` — интерфейсная
-цель без реализации, а `function_fabric_tests` — исполняемый файл gtest/gmock
-без тестов библиотеки. CTest запускает этот файл; успешный запуск пока
-подтверждает только работоспособность сборки и тестового окружения.
+На текущем компьютере этот файл уже указывает на временную установку CMake
+в `/tmp/function-fabric-build-tools/cmake/data/bin/cmake`. Если временная папка
+будет удалена, потребуется установить CMake и обновить либо удалить `Makefile.local`.
 
-При добавлении реализации цель `function_fabric` станет компилируемой
-библиотекой. Файлы тестов нужно явно добавлять в `tests/CMakeLists.txt`.
+Те же действия напрямую через CMake:
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=OFF
+cmake --build build --parallel
+cmake -S . -B build-tests -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+cmake --build build-tests --parallel
+ctest --test-dir build-tests --output-on-failure
+```
+
+`function_fabric` — компилируемая библиотека, `function_fabric_tests` —
+исполняемый файл gtest/gmock. CTest обнаруживает и запускает отдельные тесты.
+Файлы тестов нужно явно добавлять в `tests/CMakeLists.txt`.
 
 Для конфигурации без тестов и без загрузки GoogleTest:
 
@@ -31,3 +53,47 @@ ctest --test-dir build --output-on-failure
 cmake -S . -B build-no-tests -DBUILD_TESTING=OFF
 cmake --build build-no-tests --parallel
 ```
+
+## Основные функции
+
+Программа в `app/main.cpp` создаёт пять функций и печатает их значения и производные в точке 3:
+
+```sh
+make run
+```
+
+Чтобы попробовать свои параметры и другую точку, измените `app/main.cpp`
+и повторите сборку и запуск. Программа собирается также с `BUILD_TESTING=OFF`.
+
+```cpp
+#include "factory.hpp"
+
+FunctionFactory factory;
+const auto* f = factory.Create("power", 2);
+const auto* g = factory.Create("polynomial", {7, 0, 3, 15});
+const double value = (*f)(3);       // 9
+const double derivative = f->GetDeriv(3); // примерно 6
+const auto text = g->ToString();    // "7 + 3*x^2 + 15*x^3"
+```
+
+| Имя | Параметр | Значение |
+| --- | --- | --- |
+| `ident` | отсутствует | `x` |
+| `const` | число `c` | `c` |
+| `power` | число `p` | `x^p` |
+| `exp` | отсутствует | `exp(x)` |
+| `polynomial` | непустой вектор `c` | `c[0] + c[1]*x + ...` |
+
+Параметры также можно передавать через `FunctionFactory::Parameter`
+(`std::variant<std::monostate, double, std::vector<double>>`). Неизвестное имя,
+неподходящий тип параметра, пустой вектор, NaN или бесконечность в параметрах
+вызывают `std::invalid_argument`. Неконечные результаты вычисления возвращаются
+как есть: например, дробная степень отрицательного числа даёт NaN.
+
+Фабрика владеет функциями и возвращает невладеющие указатели. Указатели
+сохраняют адрес при создании новых функций. Копии `TFunction` разрешены;
+все функции и их копии должны использоваться только при живой фабрике.
+Саму фабрику нельзя копировать или перемещать.
+
+Производная считается центральной разностью с шагом `1e-5` согласно ADR.
+Операторы выражений, поиск корня и графики будут добавлены на следующих этапах.
