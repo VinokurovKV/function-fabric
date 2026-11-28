@@ -20,4 +20,12 @@ int main() {
                   << ": value = " << (*function)(x)
                   << ", derivative = " << function->GetDeriv(x) << '\n';
     }
+
+    // собираем выражение из функций одной фабрики
+    const auto* f = factory.Create("power", 2);
+    const auto* g = factory.Create("polynomial", {7, 0, 3, 15});
+    const auto expression = (*f + *g) / *factory.Create("const", 2);
+    std::cout << expression.ToString()
+              << ": value = " << expression(x)
+              << ", derivative = " << expression.GetDeriv(x) << '\n';
 }

@@ -1,4 +1,4 @@
-add_executable(function_fabric_tests main.cpp factory_test.cpp)
+add_executable(function_fabric_tests main.cpp factory_test.cpp expression_test.cpp)
 target_link_libraries(
     function_fabric_tests
     PRIVATE
