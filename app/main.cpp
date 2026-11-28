@@ -1,4 +1,5 @@
 #include "factory.hpp"
+#include "root_finder.hpp"
 
 #include <iostream>
 #include <vector>
@@ -28,4 +29,11 @@ int main() {
     std::cout << expression.ToString()
               << ": value = " << expression(x)
               << ", derivative = " << expression.GetDeriv(x) << '\n';
+
+    // ищем корень x^2 - 4 из точки 3
+    const auto equation = *f - *factory.Create("const", 4);
+    const RootFinder finder(0.01, 300);
+    const double root = finder.FindRoot(equation, 3);
+    std::cout << "root of " << equation.ToString() << " = 0: " << root
+              << ", residual = " << equation(root) << '\n';
 }
