@@ -1,4 +1,5 @@
 #include "factory.hpp"
+#include "plotter.hpp"
 #include "root_finder.hpp"
 
 #include <iostream>
@@ -36,4 +37,11 @@ int main() {
     const double root = finder.FindRoot(equation, 3);
     std::cout << "root of " << equation.ToString() << " = 0: " << root
               << ", residual = " << equation(root) << '\n';
+
+    // сохраняем график уравнения и график с разрывом в нуле
+    const Plotter plotter;
+    plotter.PlotSvg(equation, -3, 3, 401, "function.svg");
+    const auto reciprocal = *factory.Create("const", 1) / *factory.Create("ident");
+    plotter.PlotSvg(reciprocal, -2, 2, 401, "reciprocal.svg", 10);
+    std::cout << "saved function.svg and reciprocal.svg\n";
 }

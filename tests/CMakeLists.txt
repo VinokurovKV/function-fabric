@@ -3,6 +3,7 @@ add_executable(function_fabric_tests
     factory_test.cpp
     expression_test.cpp
     root_finder_test.cpp
+    plotter_test.cpp
 )
 target_link_libraries(
     function_fabric_tests
